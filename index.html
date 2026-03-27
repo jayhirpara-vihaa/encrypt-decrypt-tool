@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AES Encrypt / Decrypt Tool</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 780px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-bottom: 32px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #1e3a5f;
+      color: #60a5fa;
+      border: 1px solid #2563eb44;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      margin-left: 8px;
+      vertical-align: middle;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .section { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      font-family: 'Courier New', monospace;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      resize: vertical;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: #4f46e5;
+    }
+
+    textarea { min-height: 130px; line-height: 1.6; }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin: 22px 0;
+    }
+
+    button {
+      flex: 1;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:hover { opacity: 0.9; }
+
+    .btn-encrypt {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+    }
+
+    .btn-decrypt {
+      background: linear-gradient(135deg, #0891b2, #0e7490);
+      color: #fff;
+    }
+
+    .btn-clear {
+      flex: 0 0 auto;
+      padding: 13px 18px;
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #2d3148;
+    }
+
+    .result-box {
+      background: #0d1117;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 16px;
+      min-height: 100px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.83rem;
+      color: #a5f3fc;
+      word-break: break-all;
+      white-space: pre-wrap;
+      line-height: 1.7;
+      position: relative;
+    }
+
+    .result-box.error { color: #f87171; }
+    .result-box.success { color: #86efac; }
+    .result-box.empty { color: #4b5563; font-style: italic; }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #1e293b;
+      border: 1px solid #2d3148;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex: unset;
+      font-weight: 500;
+    }
+
+    .copy-btn:hover { color: #e2e8f0; }
+    .copy-btn.copied { color: #86efac; border-color: #16a34a44; }
+
+    .result-wrapper { position: relative; }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #4b5563;
+    }
+
+    .dot.ok { background: #22c55e; }
+    .dot.err { background: #ef4444; }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #1e293b;
+      margin: 28px 0;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: #475569;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>AES Encrypt / Decrypt (Crypto JS)<span class="badge">CBC · PKCS7 · HEX</span></h1>
+    <p class="subtitle">Uses the same algorithm as your application — AES-256-CBC with hex output</p>
+
+    <!-- Keys -->
+    <div class="key-grid">
+      <div class="section">
+        <label>ENCRYPT_DECRYPT_KEY</label>
+        <input type="text" id="keyInput" placeholder="32-byte hex key (64 chars)" />
+        <p class="hint">Must be a hex string (e.g. 64 hex chars for AES-256)</p>
+      </div>
+      <div class="section">
+        <label>ENCRYPT_DECRYPT_IV</label>
+        <input type="text" id="ivInput" placeholder="16-byte hex IV (32 chars)" />
+        <p class="hint">Must be a hex string (e.g. 32 hex chars for 128-bit IV)</p>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <!-- Input -->
+    <div class="section">
+      <label>Input</label>
+      <textarea id="inputText" placeholder="Paste plain text to encrypt  —or—  paste hex ciphertext to decrypt"></textarea>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="btn-encrypt" onclick="handleEncrypt()">&#x1F512; Encrypt</button>
+      <button class="btn-decrypt" onclick="handleDecrypt()">&#x1F513; Decrypt</button>
+      <button class="btn-clear" onclick="clearAll()">Clear</button>
+    </div>
+
+    <!-- Output -->
+    <div class="section">
+      <label>Output</label>
+      <div class="result-wrapper">
+        <div class="result-box empty" id="outputBox">Result will appear here…</div>
+        <button class="copy-btn" id="copyBtn" onclick="copyOutput()" style="display:none">Copy</button>
+      </div>
+      <div class="status-row">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">—</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getInputs() {
+      const key = document.getElementById('keyInput').value.trim();
+      const iv  = document.getElementById('ivInput').value.trim();
+      const text = document.getElementById('inputText').value.trim();
+      return { key, iv, text };
+    }
+
+    function setOutput(content, type /* 'success' | 'error' | 'empty' */, statusMsg) {
+      const box = document.getElementById('outputBox');
+      const dot = document.getElementById('statusDot');
+      const st  = document.getElementById('statusText');
+      const copyBtn = document.getElementById('copyBtn');
+
+      box.textContent = content;
+      box.className   = 'result-box ' + type;
+
+      dot.className = 'dot ' + (type === 'success' ? 'ok' : type === 'error' ? 'err' : '');
+      st.textContent = statusMsg;
+
+      copyBtn.style.display = type === 'success' ? 'block' : 'none';
+      copyBtn.textContent = 'Copy';
+      copyBtn.className = 'copy-btn';
+    }
+
+    function validate(key, iv, text) {
+      if (!key)  return 'KEY is required.';
+      if (!iv)   return 'IV is required.';
+      if (!/^[0-9a-fA-F]+$/.test(key)) return 'KEY must be a valid hex string.';
+      if (!/^[0-9a-fA-F]+$/.test(iv))  return 'IV must be a valid hex string.';
+      if (!text) return 'Input text is required.';
+      return null;
+    }
+
+    function handleEncrypt() {
+      const { key, iv, text } = getInputs();
+      const err = validate(key, iv, text);
+      if (err) { setOutput(err, 'error', 'Validation failed'); return; }
+
+      try {
+        const keyParsed = CryptoJS.enc.Hex.parse(key);
+        const ivParsed  = CryptoJS.enc.Hex.parse(iv);
+
+        let dataToEncrypt;
+        try {
+          // Try parsing as JSON to match encryptResponseData behaviour
+          JSON.parse(text);
+          dataToEncrypt = text; // already a JSON string
+        } catch {
+          dataToEncrypt = JSON.stringify(text);
+        }
+
+        const cipher = CryptoJS.AES.encrypt(dataToEncrypt, keyParsed, {
+          iv: ivParsed,
+          mode: CryptoJS.mode.CBC,
+          padding: CryptoJS.pad.Pkcs7
+        });
+
+        const hexResult = cipher.ciphertext.toString(CryptoJS.enc.Hex);
+        setOutput(hexResult, 'success', `Encrypted — ${hexResult.length} hex chars`);
+      } catch (e) {
+        setOutput('Encryption failed: ' + e.message, 'error', 'Error');
+      }
+    }
+
+    function handleDecrypt() {
+      const { key, iv, text } = getInputs();
+      const err = validate(key, iv, text);
+      if (err) { setOutput(err, 'error', 'Validation failed'); return; }
+
+      if (!/^[0-9a-fA-F]+$/.test(text)) {
+        setOutput('Input does not look like hex ciphertext. Decryption requires a hex string.', 'error', 'Invalid ciphertext format');
+        return;
+      }
+
+      try {
+        const keyParsed = CryptoJS.enc.Hex.parse(key);
+        const ivParsed  = CryptoJS.enc.Hex.parse(iv);
+
+        const cipherParams = CryptoJS.lib.CipherParams.create({
+          ciphertext: CryptoJS.enc.Hex.parse(text)
+        });
+
+        const bytes = CryptoJS.AES.decrypt(cipherParams, keyParsed, {
+          iv: ivParsed,
+          mode: CryptoJS.mode.CBC,
+          padding: CryptoJS.pad.Pkcs7
+        });
+
+        let decrypted = '';
+        try { decrypted = bytes.toString(CryptoJS.enc.Utf8); } catch (_) {}
+
+        if (!decrypted) {
+          setOutput('Decryption produced empty output. Check that KEY and IV are correct.', 'error', 'Decryption failed');
+          return;
+        }
+
+        // Pretty-print if valid JSON
+        let display = decrypted;
+        try {
+          const parsed = JSON.parse(decrypted);
+          display = JSON.stringify(parsed, null, 2);
+        } catch (_) {}
+
+        setOutput(display, 'success', `Decrypted — ${decrypted.length} chars`);
+      } catch (e) {
+        setOutput('Decryption failed: ' + e.message, 'error', 'Error');
+      }
+    }
+
+    function clearAll() {
+      document.getElementById('inputText').value = '';
+      setOutput('Result will appear here…', 'empty', '—');
+    }
+
+    function copyOutput() {
+      const text = document.getElementById('outputBox').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'Copied!';
+        btn.className = 'copy-btn copied';
+        setTimeout(() => { btn.textContent = 'Copy'; btn.className = 'copy-btn'; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
